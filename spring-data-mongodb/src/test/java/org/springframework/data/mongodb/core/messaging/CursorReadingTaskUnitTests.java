@@ -127,6 +127,22 @@ public class CursorReadingTaskUnitTests {
 		assertThat(errorCaptor.getValue()).isInstanceOf(IllegalStateException.class);
 	}
 
+	@Test // GH-5291
+	public void closesCursorWhenCancelledAfterExceptionOnNext() {
+
+		when(cursor.getServerCursor()).thenReturn(new ServerCursor(10, new ServerAddress("mock")));
+		when(cursor.tryNext()).thenThrow(new IllegalStateException());
+
+		task.run();
+
+		assertThat(task.getState()).isEqualTo(State.CANCELLED);
+		verify(cursor, never()).close();
+
+		task.cancel();
+
+		verify(cursor).close();
+	}
+
 	@Test // GH-5201
 	public void getStateDoesNotBlockWhileReadingFromCursor() throws Exception {
 
